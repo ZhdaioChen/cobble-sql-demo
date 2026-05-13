@@ -1,0 +1,46 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cobble-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd2026"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1434:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - cobble-net
+
+  api:
+    build: ./api
+    container_name: cobble-api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - sqlserver
+    environment:
+      DB_SERVER: sqlserver
+      DB_PORT: 1433
+      DB_USER: sa
+      DB_PASSWORD: "YourStrong!Passw0rd2026"
+      DB_NAME: Cobbled
+    networks:
+      - cobble-net
+
+  frontend:
+    build: ./frontend
+    container_name: cobble-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - cobble-net
+
+volumes:
+  sqlserver_data:
+
+networks:
+  cobble-net:

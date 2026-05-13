@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Cobble Project Contacts Demo</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      max-width: 900px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .description {
+      background: #f3f3f3;
+      padding: 12px;
+      border-left: 4px solid #555;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 16px;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row div {
+      flex: 1;
+    }
+
+    pre {
+      background: #111;
+      color: #0f0;
+      padding: 16px;
+      min-height: 160px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Cobble Project Contacts Demo</h1>
+
+  <div class="description">
+    This is the frontend container. It sends JSON data to the API container.
+    The API container then calls SQL Server stored procedure:
+    <strong>[prb].[prb_ProjectContacts_CRUD_JSON]</strong>.
+  </div>
+
+  <h2>Insert Project Contact</h2>
+
+  <form id="contactForm">
+    <label>TenantID</label>
+    <input type="text" id="TenantID" placeholder="Copy existing TenantID from database" required>
+
+    <div class="row">
+      <div>
+        <label>OrgID</label>
+        <input type="number" id="OrgID" placeholder="Example: 1" required>
+      </div>
+
+      <div>
+        <label>ProjectID</label>
+        <input type="number" id="ProjectID" placeholder="Example: 1" required>
+      </div>
+    </div>
+
+    <label>ContactMemberID</label>
+    <input type="text" id="ContactMemberID" placeholder="Copy existing ContactMemberID from database" required>
+
+    <label>ContactRole</label>
+    <input type="text" id="ContactRole" value="Developer" required>
+
+    <label>ContactNameSnapshot</label>
+    <input type="text" id="ContactNameSnapshot" value="Test User">
+
+    <label>PhoneSnapshot</label>
+    <input type="text" id="PhoneSnapshot" value="0400000000">
+
+    <label>EmailSnapshot</label>
+    <input type="email" id="EmailSnapshot" value="test@example.com">
+
+    <label>IsPrimary</label>
+    <input type="number" id="IsPrimary" value="1" min="0" max="1">
+
+    <label>ContactNotes</label>
+    <textarea id="ContactNotes">Inserted from frontend container through API container.</textarea>
+
+    <button type="submit">Insert Contact</button>
+    <button type="button" id="loadButton">Load Contacts</button>
+    <button type="button" id="testButton">Test Database Connection</button>
+  </form>
+
+  <h2>Result</h2>
+  <pre id="result">Waiting for action...</pre>
+
+  <script>
+    const resultBox = document.getElementById("result");
+
+    function showResult(data) {
+      resultBox.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function showError(error) {
+      resultBox.textContent = "ERROR:\n" + error.message;
+    }
+
+    document.getElementById("contactForm").addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const data = {
+        TenantID: document.getElementById("TenantID").value,
+        OrgID: Number(document.getElementById("OrgID").value),
+        ProjectID: Number(document.getElementById("ProjectID").value),
+        ContactMemberID: document.getElementById("ContactMemberID").value,
+        ContactRole: document.getElementById("ContactRole").value,
+        ContactNameSnapshot: document.getElementById("ContactNameSnapshot").value,
+        PhoneSnapshot: document.getElementById("PhoneSnapshot").value,
+        EmailSnapshot: document.getElementById("EmailSnapshot").value,
+        IsPrimary: Number(document.getElementById("IsPrimary").value),
+        ContactNotes: document.getElementById("ContactNotes").value
+      };
+
+      try {
+        const response = await fetch("http://localhost:3000/api/project-contacts", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+        showResult(result);
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    document.getElementById("loadButton").addEventListener("click", async function() {
+      const TenantID = document.getElementById("TenantID").value;
+      const OrgID = document.getElementById("OrgID").value;
+      const ProjectID = document.getElementById("ProjectID").value;
+
+      let url = "http://localhost:3000/api/project-contacts";
+
+      const params = new URLSearchParams();
+
+      if (TenantID) {
+        params.append("TenantID", TenantID);
+      }
+
+      if (OrgID) {
+        params.append("OrgID", OrgID);
+      }
+
+      if (ProjectID) {
+        params.append("ProjectID", ProjectID);
+      }
+
+      if (params.toString()) {
+        url += "?" + params.toString();
+      }
+
+      try {
+        const response = await fetch(url);
+        const result = await response.json();
+        showResult(result);
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    document.getElementById("testButton").addEventListener("click", async function() {
+      try {
+        const response = await fetch("http://localhost:3000/api/test-db");
+        const result = await response.json();
+        showResult(result);
+      } catch (error) {
+        showError(error);
+      }
+    });
+  </script>
+</body>
+</html>
